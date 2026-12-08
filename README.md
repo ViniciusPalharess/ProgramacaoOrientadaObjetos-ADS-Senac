@@ -91,11 +91,31 @@ Se o banco estiver inacessível, o programa avisa e encerra antes de mostrar o m
 ### Prints do banco
 
 Tabela `robo` depois do cadastro dos cinco robôs e do combate entre Jackson e Sonia: Jackson ficou com 0 de energia e 1 derrota, e Sonia com 30 de energia, 1 vitória e 3 pontos. Os demais continuam com os valores iniciais.
-![alt text](image-14.png)
 
 Script de criação da tabela `robo` (`sql/criar_tabela.sql`), com chave primária e restrições:
 ![alt text](image-15.png)
 ![alt text](image-16.png)
+
+Criação passo a passo, provando integração com o banco:
+
+21:43:
+![alt text](image-17.png)
+
+![alt text](image-18.png)
+
+21:46:
+![alt text](image-17.png)
+
+![alt text](image-18.png)
+
+![alt text](image-19.png)
+
+21:47:
+![alt text](image-20.png)
+
+![alt text](image-21.png)
+
+![alt text](image-22.png)
 
 ## Demonstração
 
@@ -183,13 +203,3 @@ Critérios: pontos, vitórias, energia e, por último, menor código.
 ![alt text](image-12.png)
 ![alt text](image-13.png)
 ![alt text](image-14.png)
-
----
-
-## Como a solução atende ao enunciado
-
-**Encapsulamento:** os atributos da Robo são private e não há setters. O estado só muda por métodos da própria classe, que validam. A RoboDAO lê o estado pelos getters e grava, e o SQL não vaza para o `Main` nem para as regras de combate.
-
-**Reconstrução das subclasses:** a coluna `tipo` define qual construtor de reconstrução é chamado, com todos os valores gravados. Esse switch é o único ponto que depende do tipo, e fica na leitura do banco.
-
-**Consistência entre objetos e banco:** o combate é calculado em memória e só é confirmado depois do `commit` das duas atualizações. Se falhar, ocorre `rollback` e os objetos são recarregados do banco, então a memória nunca fica diferente do que foi gravado.

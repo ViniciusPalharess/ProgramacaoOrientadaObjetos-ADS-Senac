@@ -1,5 +1,3 @@
-package POO_Jackson.Atividade_Final;
-
 public abstract class Robo {
     public final int energiaInicio = 100;
     public final int energiaMaxima = 100;

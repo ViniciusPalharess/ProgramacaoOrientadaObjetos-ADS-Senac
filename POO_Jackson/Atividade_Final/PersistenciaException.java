@@ -1,5 +1,3 @@
-package POO_Jackson.Atividade_Final;
-
 public class PersistenciaException extends Exception {
     private static final long serialVersionUID = 1L;
 

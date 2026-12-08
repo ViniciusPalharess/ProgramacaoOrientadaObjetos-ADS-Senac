@@ -1,5 +1,3 @@
-package POO_Jackson.Atividade_Final;
-
 public class RoboDefensivo extends Robo {
     public final int reducaoDano = 3;
     public final int danoFinalMinimo = 2;

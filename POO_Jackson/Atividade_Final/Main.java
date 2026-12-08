@@ -1,5 +1,3 @@
-package POO_Jackson.Atividade_Final;
-
 import java.util.ArrayList;
 import java.util.InputMismatchException;
 import java.util.Scanner;

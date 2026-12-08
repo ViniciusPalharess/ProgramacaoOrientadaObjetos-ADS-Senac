@@ -1,5 +1,3 @@
-package POO_Jackson.Atividade_Final;
-
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -31,132 +29,166 @@ public class RoboDAO {
     private static final String SQL_PROXIMO_CODIGO = "SELECT COALESCE(MAX(codigo), 0) + 1 FROM robo";
 
     public void verificarConexao() throws PersistenciaException {
-        try (Connection conexao = Conexao.abrir()) {
-            conexao.isValid(2);
+        try {
+            abrirConexao().isValid(2);
         } catch (SQLException e) {
             throw erro("Não foi possível conectar ao banco de dados", e);
+        } finally {
+            Conexao.closeConnect();
         }
     }
 
     public void inserir(Robo robo) throws PersistenciaException {
-        try (Connection conexao = Conexao.abrir();
-                PreparedStatement comando = conexao.prepareStatement(SQL_INSERIR)) {
-            comando.setInt(1, robo.getCodigo());
-            comando.setString(2, robo.getNome());
-            comando.setInt(3, robo.getAtaque());
-            comando.setInt(4, robo.getDefesa());
-            comando.setInt(5, robo.getEnergiaAtual());
-            comando.setInt(6, robo.getVitorias());
-            comando.setInt(7, robo.getDerrotas());
-            comando.setInt(8, robo.getEmpate());
-            comando.setInt(9, robo.getPontos());
-            comando.setString(10, robo.getTipo());
+        try {
+            Connection conexao = abrirConexao();
 
-            comando.executeUpdate();
+            try (PreparedStatement comando = conexao.prepareStatement(SQL_INSERIR)) {
+                comando.setInt(1, robo.getCodigo());
+                comando.setString(2, robo.getNome());
+                comando.setInt(3, robo.getAtaque());
+                comando.setInt(4, robo.getDefesa());
+                comando.setInt(5, robo.getEnergiaAtual());
+                comando.setInt(6, robo.getVitorias());
+                comando.setInt(7, robo.getDerrotas());
+                comando.setInt(8, robo.getEmpate());
+                comando.setInt(9, robo.getPontos());
+                comando.setString(10, robo.getTipo());
+
+                comando.executeUpdate();
+            }
         } catch (SQLException e) {
             if (e.getErrorCode() == ERRO_CHAVE_DUPLICADA) {
                 throw new CodigoDuplicadoException(robo.getCodigo(), e);
             }
             throw erro("Não foi possível gravar o robô", e);
+        } finally {
+            Conexao.closeConnect();
         }
     }
 
     public boolean existe(int codigo) throws PersistenciaException {
-        try (Connection conexao = Conexao.abrir();
-                PreparedStatement comando = conexao.prepareStatement(SQL_EXISTE)) {
-            comando.setInt(1, codigo);
+        try {
+            Connection conexao = abrirConexao();
 
-            try (ResultSet resultado = comando.executeQuery()) {
-                return resultado.next();
+            try (PreparedStatement comando = conexao.prepareStatement(SQL_EXISTE)) {
+                comando.setInt(1, codigo);
+
+                try (ResultSet resultado = comando.executeQuery()) {
+                    return resultado.next();
+                }
             }
         } catch (SQLException e) {
             throw erro("Não foi possível consultar o código", e);
+        } finally {
+            Conexao.closeConnect();
         }
     }
 
     public Robo buscarPorCodigo(int codigo) throws PersistenciaException {
-        try (Connection conexao = Conexao.abrir();
-                PreparedStatement comando = conexao.prepareStatement(SQL_BUSCAR)) {
-            comando.setInt(1, codigo);
+        try {
+            Connection conexao = abrirConexao();
 
-            try (ResultSet resultado = comando.executeQuery()) {
-                if (resultado.next()) {
-                    return reconstruir(resultado);
+            try (PreparedStatement comando = conexao.prepareStatement(SQL_BUSCAR)) {
+                comando.setInt(1, codigo);
+
+                try (ResultSet resultado = comando.executeQuery()) {
+                    if (resultado.next()) {
+                        return reconstruir(resultado);
+                    }
+                    return null;
                 }
-                return null;
             }
         } catch (SQLException e) {
             throw erro("Não foi possível consultar o robô", e);
+        } finally {
+            Conexao.closeConnect();
         }
     }
 
     public ArrayList<Robo> listarTodos() throws PersistenciaException {
         ArrayList<Robo> robos = new ArrayList<>();
 
-        try (Connection conexao = Conexao.abrir();
-                PreparedStatement comando = conexao.prepareStatement(SQL_LISTAR);
-                ResultSet resultado = comando.executeQuery()) {
-            while (resultado.next()) {
-                robos.add(reconstruir(resultado));
+        try {
+            Connection conexao = abrirConexao();
+
+            try (PreparedStatement comando = conexao.prepareStatement(SQL_LISTAR);
+                    ResultSet resultado = comando.executeQuery()) {
+                while (resultado.next()) {
+                    robos.add(reconstruir(resultado));
+                }
             }
         } catch (SQLException e) {
             throw erro("Não foi possível listar os robôs", e);
+        } finally {
+            Conexao.closeConnect();
         }
 
         return robos;
     }
 
     public int proximoCodigo() throws PersistenciaException {
-        try (Connection conexao = Conexao.abrir();
-                PreparedStatement comando = conexao.prepareStatement(SQL_PROXIMO_CODIGO);
-                ResultSet resultado = comando.executeQuery()) {
-            resultado.next();
-            return resultado.getInt(1);
+        try {
+            Connection conexao = abrirConexao();
+
+            try (PreparedStatement comando = conexao.prepareStatement(SQL_PROXIMO_CODIGO);
+                    ResultSet resultado = comando.executeQuery()) {
+                resultado.next();
+                return resultado.getInt(1);
+            }
         } catch (SQLException e) {
             throw erro("Não foi possível obter o próximo código", e);
+        } finally {
+            Conexao.closeConnect();
         }
     }
 
     public void atualizar(Robo robo) throws PersistenciaException {
-        try (Connection conexao = Conexao.abrir()) {
+        Connection conexao = null;
+
+        try {
+            conexao = abrirConexao();
             conexao.setAutoCommit(false);
 
-            try {
-                atualizar(conexao, robo);
-                conexao.commit();
-            } catch (SQLException e) {
-                desfazer(conexao, e);
-                throw e;
-            }
+            atualizar(conexao, robo);
+            conexao.commit();
         } catch (SQLException e) {
+            desfazer(conexao, e);
             throw erro("Não foi possível atualizar o robô " + robo.getCodigo(), e);
+        } finally {
+            Conexao.closeConnect();
         }
     }
 
     public void atualizarCombate(Robo roboUm, Robo roboDois) throws PersistenciaException {
-        try (Connection conexao = Conexao.abrir()) {
+        Connection conexao = null;
+
+        try {
+            conexao = abrirConexao();
             conexao.setAutoCommit(false);
 
-            try {
-                atualizar(conexao, roboUm);
-                atualizar(conexao, roboDois);
-                conexao.commit();
-            } catch (SQLException e) {
-                desfazer(conexao, e);
-                throw e;
-            }
+            atualizar(conexao, roboUm);
+            atualizar(conexao, roboDois);
+            conexao.commit();
         } catch (SQLException e) {
+            desfazer(conexao, e);
             throw erro("Não foi possível gravar o combate", e);
+        } finally {
+            Conexao.closeConnect();
         }
     }
 
     public boolean excluir(int codigo) throws PersistenciaException {
-        try (Connection conexao = Conexao.abrir();
-                PreparedStatement comando = conexao.prepareStatement(SQL_EXCLUIR)) {
-            comando.setInt(1, codigo);
-            return comando.executeUpdate() > 0;
+        try {
+            Connection conexao = abrirConexao();
+
+            try (PreparedStatement comando = conexao.prepareStatement(SQL_EXCLUIR)) {
+                comando.setInt(1, codigo);
+                return comando.executeUpdate() > 0;
+            }
         } catch (SQLException e) {
             throw erro("Não foi possível excluir o robô", e);
+        } finally {
+            Conexao.closeConnect();
         }
     }
 
@@ -176,6 +208,10 @@ public class RoboDAO {
     }
 
     private void desfazer(Connection conexao, SQLException causa) {
+        if (conexao == null) {
+            return;
+        }
+
         try {
             conexao.rollback();
         } catch (SQLException e) {
@@ -213,6 +249,14 @@ public class RoboDAO {
         } catch (IllegalArgumentException e) {
             throw new PersistenciaException(
                     "Registro inconsistente no banco (código " + codigo + "): " + e.getMessage(), e);
+        }
+    }
+
+    private Connection abrirConexao() throws PersistenciaException {
+        try {
+            return Conexao.getConnection();
+        } catch (Exception e) {
+            throw new PersistenciaException("Não foi possível conectar ao banco de dados: " + e.getMessage(), e);
         }
     }
 

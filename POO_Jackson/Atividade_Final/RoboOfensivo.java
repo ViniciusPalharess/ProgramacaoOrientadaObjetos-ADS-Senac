@@ -1,5 +1,3 @@
-package POO_Jackson.Atividade_Final;
-
 public class RoboOfensivo extends Robo {
     public final int bonusDeAtaque = 5;
 
